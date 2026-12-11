@@ -3,10 +3,12 @@
 ## Description: Display wowaudit wishlists and soft reserves in Gargul, and enable loot history statistics on wowaudit
 ## Notes: Display wowaudit wishlists and soft reserves in Gargul, and enable loot history statistics on wowaudit
 ## Author: Emiel van Lankveld
-## Version: 1.0.0
+## Version: 0.0.1
 ## Dependencies: Gargul
 ## SavedVariables: GargulWowauditDB
 ## IconTexture: Interface\AddOns\Gargul_wowaudit\Media\logo
+## X-Curse-Project-ID: 1868332
+## X-Wago-ID: b6Xy7OKp
 
 core.lua
 
