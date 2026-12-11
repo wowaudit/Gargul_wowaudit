@@ -1,0 +1,29 @@
+## Interface: 120107, 16001, 11509, 20506, 30405, 40402, 50504, 50505
+## Title: Gargul - wowaudit
+## Description: Display wowaudit wishlists and soft reserves in Gargul, and enable loot history statistics on wowaudit
+## Notes: Display wowaudit wishlists and soft reserves in Gargul, and enable loot history statistics on wowaudit
+## Author: Emiel van Lankveld
+## Version: 1.0.0
+## Dependencies: Gargul
+## SavedVariables: GargulWowauditDB
+## IconTexture: Interface\AddOns\Gargul_wowaudit\Media\logo
+
+core.lua
+
+Data\defaults.lua
+Data\db.lua
+
+Utils\data.lua
+Utils\wishes.lua
+
+UI\theme.lua
+UI\slotWishes.lua
+
+Modules\shareData.lua
+Modules\softReserves.lua
+Modules\rollWindow.lua
+Modules\rollerPopup.lua
+Modules\tooltip.lua
+Modules\wishFrame.lua
+Modules\lootHistory.lua
+Modules\testSession.lua

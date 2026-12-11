@@ -1,0 +1,5 @@
+package-as: Gargul_wowaudit
+
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown

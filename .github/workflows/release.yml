@@ -1,0 +1,93 @@
+name: Release addon
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "**"
+
+env:
+  CF_API_KEY: ${{ secrets.CF_API_KEY }}
+  WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+
+      # db.lua is gitignored (desktop writes live raid data there). The TOC still
+      # lists it, so the CurseForge zip needs the empty shell from defaults.lua.
+      - name: Seed empty db.lua for TOC
+        run: |
+          cp Data/defaults.lua Data/db.lua
+          git add -f Data/db.lua
+
+      # The packager treats a tag as the CurseForge/Wago version. A tag whose name
+      # contains "alpha" is uploaded as an alpha; any other tag is a release.
+      # These tags are local to the runner and are not pushed.
+      #
+      # On a branch push, BigWigsMods/packager exits 0 without uploading when any
+      # tag points at HEAD ("Found future tag, not packaging."). That guard is
+      # there so a commit pushed together with a tag is packaged only by the tag
+      # workflow. A tag created in this job trips the same guard, so the packager
+      # step below hides it only for tags this job created.
+      - name: Set release version and changelog
+        id: version
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          parse_version() {
+            sed -n 's/^## Version:[[:space:]]*//p' | head -n1 | tr -d '\r[:space:]'
+          }
+
+          version=$(parse_version < Gargul_wowaudit.toc)
+          if [ -z "$version" ]; then
+            echo "Gargul_wowaudit.toc is missing ## Version" >&2
+            exit 1
+          fi
+          version=${version#v}
+          version=${version#V}
+          git log -1 --format=%B > CHANGELOG.md
+
+          if [ "$REF_TYPE" = "tag" ]; then
+            echo "Tag push; packager uses the pushed tag"
+            echo "override_event=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [ -n "$(git tag --points-at HEAD)" ]; then
+            echo "HEAD is already tagged; leaving packaging to the tag workflow"
+            echo "override_event=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          previous=""
+          zero=0000000000000000000000000000000000000000
+          if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "$zero" ] && git cat-file -e "${BEFORE_SHA}:Gargul_wowaudit.toc" 2>/dev/null; then
+            previous=$(git show "${BEFORE_SHA}:Gargul_wowaudit.toc" | parse_version)
+            previous=${previous#v}
+            previous=${previous#V}
+          fi
+
+          if [ -n "$previous" ] && [ "$previous" = "$version" ]; then
+            short=$(git rev-parse --short=7 HEAD)
+            tag="v${version}-alpha-${short}"
+            git tag -f "$tag"
+            echo "TOC version unchanged (${version}); uploading as alpha ${tag}"
+          else
+            tag="v${version}"
+            git tag -f "$tag"
+            echo "TOC version changed (${previous:-none} -> ${version}); uploading as release ${tag}"
+          fi
+          echo "override_event=true" >> "$GITHUB_OUTPUT"
+
+      - uses: BigWigsMods/packager@v2
+        env:
+          GITHUB_EVENT_NAME: ${{ steps.version.outputs.override_event == 'true' && 'workflow_dispatch' || github.event_name }}
+        with:
+          pkgmeta: .pkgmeta
